@@ -58,7 +58,7 @@ void Btree::insert_into_parent(Bnode* left, VALUETYPE key, Bnode* right) {
     insert_into_parent(parent, push_up, new_inner);
 }
 
-void destroy(Bnode* node) {
+void Btree::destroy(Bnode* node) {
     if (!node) return;
     Bnode_inner* inner = dynamic_cast<Bnode_inner*>(node);
     if (inner){
