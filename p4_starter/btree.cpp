@@ -15,11 +15,74 @@ Btree::Btree() : root(new Bnode_leaf), size(0) {
 }
 
 Btree::~Btree() {
-    // Don't forget to deallocate memory
+    destroy(root);
+}
+
+Bnode_leaf* Btree::find_leaf(VALUETYPE value) {
+    assert(root);
+    Bnode* current = root;
+    Bnode_inner* inner;
+    while ((inner = dynamic_cast<Bnode_inner*>(current))) {
+        current = inner->getChild(inner->find_value_gt(value));
+    }
+    Bnode_leaf* leaf = dynamic_cast<Bnode_leaf*>(current);
+    assert(leaf);
+    return leaf;
+}
+
+void Btree::insert_into_parent(Bnode* left, VALUETYPE key, Bnode* right) {
+    Bnode_inner* parent = left->parent;
+
+    // if the left is the root, tree grows a level
+    if (!parent) {
+        Bnode_inner* new_root = new Bnode_inner;
+        new_root->insert(key);
+        new_root->insert(left, 0);
+        new_root->insert(right, 1);
+        left->parent = new_root;
+        right->parent = new_root;
+        root = new_root;
+        return;
+    }
+
+    // parent has room, new child goes just right
+    if (parent->getNumValues() < BTREE_FANOUT - 1) {
+        int idx = parent->insert(key);
+        parent->insert(right, idx + 1);
+        right->parent = parent;
+        return;
+    }
+
+    VALUETYPE push_up;
+    Bnode_inner* new_inner = parent->split(push_up, key, right);
+    insert_into_parent(parent, push_up, new_inner);
+}
+
+void destroy(Bnode* node) {
+    if (!node) return;
+    Bnode_inner* inner = dynamic_cast<Bnode_inner*>(node);
+    if (inner){
+        for(int i = 0; i < inner->getNumChildren(); ++i) {
+            destroy(inner->getChild(i));
+        }
+    }
+    delete node;
 }
 
 bool Btree::insert(VALUETYPE value) {
-    // TODO: Implement this
+    if (search(value)) return false;
+
+    Bnode_leaf* leaf = find_leaf(value);
+    if(leaf->getNumValues() < BTREE_LEAF_SIZE) {
+        leaf->insert(value);
+    }
+    else{
+        Bnode_leaf* right = leaf->split(value);
+        insert_into_parent(leaf, right->get(0), right);
+    }
+
+    ++size;
+    return true;
 }
 
 static VALUETYPE subtree_min(Bnode* node) {
@@ -263,7 +326,23 @@ bool Btree::remove(VALUETYPE value) {
 }
 
 vector<Data*> Btree::search_range(VALUETYPE begin, VALUETYPE end) {
-    // TODO: Implement this
+    vector<Data*> results;
+    if (begin>end) return results;
+
+    Bnode_leaf* leaf = find_leaf(begin);
+    while(leaf) {
+        for (int i = 0; i < leaf->getNumValues(); ++i) {
+            VALUETYPE v = leaf->get(i);
+            if (v>end) {
+                return results;
+            }
+            if(v >= begin) {
+                results.push_back(leaf->getData(i));
+            }
+        }
+        leaf = leaf->next;
+    }
+    return results;
 }
 
 //

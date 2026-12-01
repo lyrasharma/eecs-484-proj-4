@@ -82,6 +82,12 @@ private:
     Bnode* root;
     int size;
 
+    Bnode_leaf* find_leaf(VALUETYPE value);
+
+    void insert_into_parent(Bnode* left, VALUETYPE key, Bnode* right);
+
+    void destroy(Bnode* node);
+
     /*
     Some suggestions of member functions you may or may not might want to create
 

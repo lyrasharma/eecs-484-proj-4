@@ -4,7 +4,16 @@
 using namespace std;
 
 Bnode_leaf::~Bnode_leaf() {
-    // Remember to deallocate memory!!
+    for (int i = 0; i < num_values; ++i) {
+        delete values[i];
+    }
+
+    if(prev) {
+        prev->next = next;
+    }
+    if(next) {
+        next->prev = prev;
+    }
 
 }
 
@@ -54,8 +63,29 @@ VALUETYPE Bnode_leaf::redistribute(Bnode_leaf* rhs) {
 
 Bnode_leaf* Bnode_leaf::split(VALUETYPE insert_value) {
     assert(num_values == BTREE_LEAF_SIZE);
-    // TODO: Implement this
-    return nullptr;
+    
+    Bnode_leaf* right = new Bnode_leaf;
+    for(int i = BTREE_LEAF_SIZE / 2; i < BTREE_LEAF_SIZE; ++i) {
+        right->insert(values[i]);
+    }
+    num_values = BTREE_LEAF_SIZE / 2;
+
+    if (insert_value < right->get(0)) {
+        insert(insert_value);
+    }
+    else {
+        right->insert(insert_value);
+    }
+
+    right->next = next;
+    if (next) {
+        next->prev = right;
+    }
+    next = right;
+    right->prev = this;
+
+    right->parent = parent;
+    return right;
 }
 
 
