@@ -7,9 +7,24 @@ VALUETYPE Bnode_inner::merge(Bnode_inner* rhs, int parent_idx) {
     assert(rhs->parent == parent); // can only merge siblings
     assert(rhs->num_values > 0);
 
-    // TODO: Implement this
+    VALUETYPE parent_value = parent->get(parent_idx);
 
-    return -1;
+    insert(parent_value);
+
+    for(int i = 0; i < rhs->num_values; ++i) {
+        insert(rhs->values[i]);
+    }
+
+    for (int i = 0; i < rhs->num_children; ++i) {
+        Bnode* child = rhs->children[i];
+
+        insert(child, num_children);
+        child->parent = this;
+    }
+
+    rhs->clear();
+
+    return parent_value;   
 }
 
 VALUETYPE Bnode_inner::redistribute(Bnode_inner* rhs, int parent_idx) {
@@ -18,8 +33,53 @@ VALUETYPE Bnode_inner::redistribute(Bnode_inner* rhs, int parent_idx) {
     assert(parent_idx < parent->getNumValues());
 
     // TODO: Implement this
+    vector<VALUETYPE> all_values;
+    vector<Bnode*> all_children;
 
-    return -1;
+     for (int i = 0; i < num_values; ++i) {
+        all_values.push_back(values[i]);
+    }
+
+    all_values.push_back(parent->get(parent_idx));
+
+    for (int i = 0; i < rhs->num_values; ++i) {
+        all_values.push_back(rhs->values[i]);
+    }
+
+    for (int i = 0; i < num_children; ++i) {
+        all_children.push_back(children[i]);
+    }
+
+    for (int i = 0; i < rhs->num_children; ++i) {
+        all_children.push_back(rhs->children[i]);
+    }
+
+    int midpoint = (all_values.size() - 1) / 2;
+
+    VALUETYPE parent_value = all_values[midpoint];
+
+    clear();
+    rhs->clear();
+
+    for (int i = 0; i < midpoint; ++i) {
+        insert(all_values[i]);
+    }
+
+    for (int i = midpoint + 1; i < (int)all_values.size(); ++i) {
+        rhs->insert(all_values[i]);
+    }
+
+    for (int i = 0; i <= midpoint; ++i) {
+        insert(all_children[i], num_children);
+        all_children[i]->parent = this;
+    }
+
+    for (int i = midpoint + 1; i < (int)all_children.size(); ++i) {
+        rhs->insert(all_children[i], rhs->num_children);
+        all_children[i]->parent = rhs;
+    }
+
+    return parent_value;
 }
 
 

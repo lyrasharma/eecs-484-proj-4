@@ -1,4 +1,5 @@
 #include "bnode_leaf.h"
+#include <vector> 
 
 using namespace std;
 
@@ -25,8 +26,30 @@ VALUETYPE Bnode_leaf::merge(Bnode_leaf* rhs) {
 
 VALUETYPE Bnode_leaf::redistribute(Bnode_leaf* rhs) {
     // TODO: Implement this
-    return -1;
+    vector<Data*> all_values;
 
+    for (int i = 0; i < num_values; ++i) {
+        all_values.push_back(values[i]);
+    }
+
+    for(int i = 0; i < rhs->num_values; ++i) {
+        all_values.push_back(rhs->values[i]);
+    }
+
+    clear();
+    rhs->clear();
+
+    int midpoint = all_values.size() / 2;
+
+    for(int i = 0; i < midpoint; ++i) {
+        insert(all_values[i]);
+    }
+
+    for (int i = midpoint; i < (int)all_values.size(); ++i) {
+        rhs->insert(all_values[i]);
+    }
+
+    return rhs->get(0);
 }
 
 Bnode_leaf* Bnode_leaf::split(VALUETYPE insert_value) {
