@@ -162,7 +162,6 @@ bool Btree::remove(VALUETYPE value) {
     }
 
     if (leaf->getNumValues() >= LEAF_ORDER) {
-        update_min(leaf);
         return true;
     }
 
@@ -174,7 +173,6 @@ bool Btree::remove(VALUETYPE value) {
 
         leaf->redistribute(right);
 
-        update_min(leaf);
         update_min(right);
 
         return true;
@@ -185,7 +183,6 @@ bool Btree::remove(VALUETYPE value) {
 
         left->redistribute(leaf);
 
-        update_min(left);
         update_min(leaf);
 
         return true;
@@ -234,9 +231,7 @@ bool Btree::remove(VALUETYPE value) {
 
     delete merge_right;
 
-    update_min(merge_left);
-
-    if (parent->getNumChildren() > 0) {
+    if (child_idx == 0) {
         update_min(parent);
     }
 
